@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>소인수분해 사수 작전</title>
+<style>
+  :root{
+    --space-navy:#0b1330;
+    --nebula:#1c1747;
+    --panel:#171233;
+    --cyan:#4fd8e8;
+    --gold:#f4c542;
+    --coral:#ff5d5d;
+    --mint:#6ee7b7;
+    --text:#eef1ff;
+    --text-dim:#9aa3c7;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    background:
+      radial-gradient(1px 1px at 10% 20%, #fff 100%, transparent),
+      radial-gradient(1px 1px at 80% 40%, #fff 100%, transparent),
+      radial-gradient(1px 1px at 50% 80%, #fff 100%, transparent),
+      radial-gradient(1px 1px at 30% 60%, #fff 100%, transparent),
+      radial-gradient(1px 1px at 70% 15%, #fff 100%, transparent),
+      radial-gradient(1px 1px at 90% 75%, #fff 100%, transparent),
+      radial-gradient(1px 1px at 20% 90%, #fff 100%, transparent),
+      radial-gradient(1px 1px at 60% 30%, #fff 100%, transparent),
+      linear-gradient(180deg, var(--space-navy), #060a1c 60%);
+    background-size: 200px 200px, 250px 250px, 180px 180px, 220px 220px, 300px 300px, 260px 260px, 240px 240px, 190px 190px, 100% 100%;
+    color:var(--text);
+    font-family: 'Segoe UI', 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui, sans-serif;
+    overflow-x:hidden;
+  }
+  .num{font-family:'Consolas','Courier New',monospace;font-weight:700;}
+
+  .screen{display:none; min-height:100vh; align-items:center; justify-content:center; flex-direction:column; padding:20px;}
+  .screen.active{display:flex;}
+
+  /* ---------- START SCREEN ---------- */
+  .brief-card{
+    max-width:640px; width:100%;
+    background:linear-gradient(160deg, var(--nebula), #100c2c);
+    border:1px solid #3a3272;
+    border-radius:18px;
+    padding:36px 34px;
+    box-shadow:0 0 60px rgba(79,216,232,0.08), inset 0 0 40px rgba(79,216,232,0.03);
+    text-align:center;
+  }
+  .brief-card h1{
+    font-size:2.1rem; margin:0 0 6px; letter-spacing:1px;
+    background:linear-gradient(90deg,var(--cyan),var(--gold));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brief-card p.sub{color:var(--text-dim); margin:0 0 28px; font-size:0.95rem; line-height:1.6;}
+  .opt-group{margin-bottom:22px; text-align:left;}
+  .opt-group label.grouplabel{display:block; font-size:0.82rem; color:var(--text-dim); margin-bottom:8px; letter-spacing:0.5px;}
+  .opt-row{display:flex; gap:10px; flex-wrap:wrap;}
+  .opt-btn{
+    flex:1; min-width:100px; padding:10px 8px; border-radius:10px;
+    border:1px solid #3a3272; background:#191338; color:var(--text);
+    cursor:pointer; font-size:0.9rem; transition:all .15s;
+  }
+  .opt-btn:hover{border-color:var(--cyan);}
+  .opt-btn.active{background:linear-gradient(135deg,var(--cyan),#2a9fb0); color:#08161a; border-color:var(--cyan); font-weight:700;}
+  .start-btn{
+    margin-top:8px; width:100%; padding:15px; font-size:1.05rem; font-weight:700;
+    border:none; border-radius:12px; cursor:pointer; letter-spacing:1px;
+    background:linear-gradient(135deg,var(--gold),#e08a2a); color:#2a1900;
+    box-shadow:0 6px 0 #a15f14, 0 8px 20px rgba(244,197,66,0.25);
+    transition:transform .1s;
+  }
+  .start-btn:active{transform:translateY(4px); box-shadow:0 2px 0 #a15f14;}
+  .howto{margin-top:22px; text-align:left; font-size:0.82rem; color:var(--text-dim); line-height:1.7; background:#100c26; border-radius:10px; padding:14px 16px; border:1px solid #2b2560;}
+  .howto b{color:var(--cyan);}
+
+  /* ---------- GAME SCREEN ---------- */
+  #gameScreen{align-items:stretch; padding:14px 18px;}
+  .hud{
+    display:flex; justify-content:space-between; align-items:center;
+    max-width:1200px; width:100%; margin:0 auto 12px; flex-wrap:wrap; gap:10px;
+  }
+  .hud h2{margin:0; font-size:1.1rem; color:var(--gold); letter-spacing:1px;}
+  .hud-stats{display:flex; gap:18px; flex-wrap:wrap;}
+  .stat{background:var(--panel); border:1px solid #2b2560; border-radius:10px; padding:6px 14px; font-size:0.85rem; min-width:80px; text-align:center;}
+  .stat .lbl{color:var(--text-dim); font-size:0.7rem; display:block;}
+  .stat .val{font-size:1.15rem; font-weight:700;}
+  #timeVal.warn{color:var(--coral); animation:pulse 0.6s infinite;}
+  #comboVal{color:var(--mint);}
+  #livesVal{color:var(--coral); letter-spacing:2px;}
+
+  .main-area{display:flex; gap:14px; max-width:1200px; width:100%; margin:0 auto; flex:1; min-height:0;}
+  .sky-wrap{flex:1; position:relative;}
+  #sky{
+    position:relative; width:100%; height:56vh; min-height:380px;
+    background:radial-gradient(ellipse at top, #14184a 0%, #060816 80%);
+    border:2px solid #2b2560; border-radius:14px; overflow:hidden;
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.5);
+    cursor:default;
+  }
+  #sky.shake{animation:shakeScr 0.35s;}
+  @keyframes shakeScr{
+    10%,90%{transform:translateX(-2px);}
+    20%,80%{transform:translateX(4px);}
+    30%,50%,70%{transform:translateX(-8px);}
+    40%,60%{transform:translateX(8px);}
+  }
+  .groundline{position:absolute; bottom:0; left:0; right:0; height:3px; background:linear-gradient(90deg,transparent,var(--coral),transparent); opacity:0.6;}
+
+  .bubble{
+    position:absolute; width:66px; height:66px; border-radius:50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:radial-gradient(circle at 35% 30%, #2b3a7a, #131634);
+    border:2px solid #4a4f9e; color:var(--text);
+    cursor:pointer; user-select:none;
+    box-shadow:0 0 14px rgba(79,216,232,0.25);
+    transition:box-shadow .15s, border-color .15s, transform .1s;
+  }
+  .bubble .rem{font-size:1.25rem; line-height:1;}
+  .bubble .fac{font-size:0.55rem; color:var(--text-dim); margin-top:2px; max-width:60px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .bubble.isPrimeReady{border-color:var(--gold); box-shadow:0 0 16px rgba(244,197,66,0.45);}
+  .bubble.selected{border-color:var(--mint); box-shadow:0 0 22px rgba(110,231,183,0.6); transform:scale(1.08);}
+  .bubble.burst{animation:burstAnim .5s forwards;}
+  @keyframes burstAnim{to{transform:scale(1.8); opacity:0;}}
+  .bubble.missAnim{animation:missAnim .4s forwards;}
+  @keyframes missAnim{to{transform:scale(0.4); opacity:0;}}
+
+  .floatText{position:absolute; font-weight:700; font-size:0.95rem; pointer-events:none; animation:floatUp .8s ease-out forwards;}
+  .floatText.good{color:var(--mint);}
+  .floatText.bad{color:var(--coral);}
+  @keyframes floatUp{ to{transform:translateY(-40px); opacity:0;} }
+
+  .sidebar{width:290px; display:flex; flex-direction:column; gap:10px; min-height:0;}
+  .panel{background:var(--panel); border:1px solid #2b2560; border-radius:12px; padding:12px 14px;}
+  .panel h3{margin:0 0 8px; font-size:0.82rem; color:var(--text-dim); letter-spacing:0.5px; text-transform:uppercase;}
+  #targetInfo .expr{font-size:1.3rem; text-align:center; padding:8px 0; word-break:break-all;}
+  #targetInfo .placeholder{color:var(--text-dim); font-size:0.85rem; text-align:center; padding:10px 0;}
+  #logPanel{flex:1; min-height:110px; overflow-y:auto; max-height:22vh;}
+  #logList{list-style:none; margin:0; padding:0; font-size:0.78rem;}
+  #logList li{padding:4px 0; border-bottom:1px dashed #2b2560; color:var(--text-dim);}
+  #logList li.win{color:var(--mint);}
+  #logList li.lose{color:var(--coral);}
+
+  .primechart{font-size:0.78rem; line-height:1.6; color:var(--text-dim); display:none;}
+  .primechart.show{display:block;}
+  .linkbtn{background:none; border:none; color:var(--cyan); font-size:0.78rem; cursor:pointer; padding:0; text-decoration:underline;}
+
+  .control-bar{
+    max-width:1200px; width:100%; margin:12px auto 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    background:var(--panel); border:1px solid #2b2560; border-radius:12px; padding:12px 16px;
+  }
+  .control-bar .cb-label{font-size:0.78rem; color:var(--text-dim);}
+  #bulletInput{
+    width:90px; padding:10px; font-size:1.1rem; text-align:center; border-radius:8px;
+    border:2px solid #3a3272; background:#0f0c26; color:var(--text); font-family:'Consolas',monospace;
+  }
+  #bulletInput:focus{outline:none; border-color:var(--cyan);}
+  .fireBtn{
+    padding:11px 18px; border:none; border-radius:9px; font-weight:700; cursor:pointer; font-size:0.92rem;
+    transition:transform .08s;
+  }
+  .fireBtn:active{transform:scale(0.96);}
+  #fireNumBtn{background:linear-gradient(135deg,var(--cyan),#2a9fb0); color:#06232a; box-shadow:0 4px 0 #1f7580;}
+  #firePrimeBtn{background:linear-gradient(135deg,var(--gold),#e08a2a); color:#2a1900; box-shadow:0 4px 0 #a15f14;}
+  #muteBtn{margin-left:auto; background:#191338; border:1px solid #3a3272; color:var(--text); border-radius:8px; padding:9px 12px; cursor:pointer;}
+
+  /* ---------- slot bar & auto-aim ---------- */
+  .slot{
+    position:relative; width:56px; height:56px; border-radius:10px;
+    background:#191338; border:2px solid #3a3272; color:var(--text);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.25rem; cursor:pointer; user-select:none; transition:transform .08s, border-color .15s;
+  }
+  .slot:hover{border-color:var(--cyan);}
+  .slot:active{transform:scale(0.94);}
+  .slot .badge{
+    position:absolute; top:-8px; left:-8px; width:20px; height:20px; border-radius:50%;
+    background:var(--gold); color:#2a1900; font-size:0.68rem; font-weight:700;
+    display:flex; align-items:center; justify-content:center; border:1px solid #2a1900;
+  }
+  .slot.flash{border-color:var(--mint); box-shadow:0 0 14px rgba(110,231,183,0.7);}
+  .slot.empty{color:var(--text-dim); font-size:0.95rem;}
+  #autoAimBtn{background:#191338; border:1px solid #3a3272; color:var(--text); border-radius:9px; padding:11px 16px; cursor:pointer; font-weight:700; font-size:0.88rem; transition:all .15s;}
+  #autoAimBtn.on{background:linear-gradient(135deg,var(--mint),#2fae7f); color:#062a1c; border-color:var(--mint); box-shadow:0 0 14px rgba(110,231,183,0.35);}
+
+  .credit{
+    position:fixed; right:10px; bottom:6px; z-index:40;
+    font-size:0.68rem; color:rgba(154,163,199,0.55); letter-spacing:0.4px;
+    pointer-events:none; user-select:none;
+  }
+
+  .toast{
+    position:fixed; top:20px; left:50%; transform:translateX(-50%);
+    background:#1c1747; border:1px solid var(--cyan); color:var(--text);
+    padding:10px 20px; border-radius:10px; font-size:0.88rem; z-index:50;
+    opacity:0; pointer-events:none; transition:opacity .2s;
+  }
+  .toast.show{opacity:1;}
+
+  /* ---------- END SCREEN ---------- */
+  .result-card{max-width:640px; width:100%; background:linear-gradient(160deg, var(--nebula), #100c2c); border:1px solid #3a3272; border-radius:18px; padding:32px; text-align:center;}
+  .result-card h1{color:var(--gold); margin-top:0;}
+  .bigscore{font-size:2.6rem; font-weight:700; margin:10px 0; font-family:'Consolas',monospace; color:var(--mint);}
+  .statgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0;}
+  .statgrid div{background:#100c26; border-radius:10px; padding:12px; border:1px solid #2b2560;}
+  .statgrid .val{font-size:1.3rem; font-weight:700; color:var(--cyan);}
+  .statgrid .lbl{font-size:0.72rem; color:var(--text-dim);}
+  .review{text-align:left; max-height:220px; overflow-y:auto; background:#100c26; border-radius:10px; padding:12px 16px; border:1px solid #2b2560; font-size:0.82rem; margin-bottom:18px;}
+  .review .item{padding:5px 0; border-bottom:1px dashed #2b2560; color:var(--text-dim);}
+  .review .item b{color:var(--coral);}
+
+  @keyframes pulse{50%{opacity:0.4;}}
+
+  @media (max-width:820px){
+    .main-area{flex-direction:column;}
+    .sidebar{width:100%;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= START SCREEN ================= -->
+<div id="startScreen" class="screen active">
+  <div class="brief-card">
+    <h1>🚀 소인수분해 사수 작전</h1>
+    <p class="sub">하늘에서 떨어지는 숫자를 향해 소수 총알을 발사하라!<br>제한 시간 안에 최대한 많은 수를 소인수분해하라.</p>
+
+    <div class="opt-group">
+      <label class="grouplabel">⏱ 작전 시간</label>
+      <div class="opt-row" id="timeGroup">
+        <button class="opt-btn" data-val="60">60초</button>
+        <button class="opt-btn active" data-val="90">90초</button>
+        <button class="opt-btn" data-val="120">120초</button>
+      </div>
+    </div>
+
+    <div class="opt-group">
+      <label class="grouplabel">🎯 숫자 범위</label>
+      <div class="opt-row" id="rangeGroup">
+        <button class="opt-btn" data-val="50">1~50 (초급)</button>
+        <button class="opt-btn active" data-val="100">1~100 (정규)</button>
+      </div>
+    </div>
+
+    <button class="start-btn" id="startBtn">작전 시작 🔥</button>
+
+    <div class="howto">
+      <b>사용법</b><br>
+      1) 하늘에서 떨어지는 숫자를 클릭해서 조준한다.<br>
+      2) <b>숫자 총알</b>: 그 수를 나눌 수 있는 소수를 입력하고 발사 → 몫이 새로운 목표가 된다.<br>
+      3) 남은 수가 이미 소수라면, 입력 없이 <b>소수 총알</b>을 발사해서 완료한다.<br>
+      4) 틀리게 쏘거나 숫자를 바닥까지 놓치면 점수·목숨이 깎인다. 콤보를 이어가면 점수가 배가된다!<br>
+      5) 하단 <b>여분 총알</b> 칸에 자주 쓰는 소수를 저장해두고, 숫자키 <b>1~4</b>로 즉시 발사할 수 있다.<br>
+      6) <b>자동 조준</b>을 켜면 클릭 없이도 가장 급한(바닥에 가까운) 숫자가 자동으로 조준된다.
+    </div>
+  </div>
+</div>
+
+<!-- ================= GAME SCREEN ================= -->
+<div id="gameScreen" class="screen">
+  <div class="hud">
+    <h2>소인수분해 사수 작전</h2>
+    <div class="hud-stats">
+      <div class="stat"><span class="lbl">점수</span><span class="val num" id="scoreVal">0</span></div>
+      <div class="stat"><span class="lbl">시간</span><span class="val num" id="timeVal">90</span></div>
+      <div class="stat"><span class="lbl">콤보</span><span class="val num" id="comboVal">x1</span></div>
+      <div class="stat"><span class="lbl">목숨</span><span class="val" id="livesVal">❤❤❤</span></div>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <div class="sky-wrap">
+      <div id="sky">
+        <div class="groundline"></div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="panel" id="targetInfo">
+        <h3>조준 중인 목표</h3>
+        <div class="placeholder">숫자를 클릭해서 조준하세요</div>
+      </div>
+
+      <div class="panel" id="logPanel">
+        <h3>작전 기록</h3>
+        <ul id="logList"></ul>
+      </div>
+
+      <div class="panel">
+        <button class="linkbtn" id="primeToggle">소수표 보기 (2~97)</button>
+        <div class="primechart" id="primeChart">2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="control-bar">
+    <span class="cb-label">숫자 총알</span>
+    <input type="number" id="bulletInput" placeholder="소수" min="2">
+    <button class="fireBtn" id="fireNumBtn">🔵 발사</button>
+    <button class="fireBtn" id="firePrimeBtn">🟡 소수 총알 발사</button>
+    <button id="muteBtn">🔊</button>
+  </div>
+
+  <div class="control-bar" id="slotBar">
+    <span class="cb-label">여분 총알 (더블클릭으로 저장, 숫자키 1~4로 발사)</span>
+    <div class="slot" data-idx="0"><span class="slotnum num">2</span><span class="badge">1</span></div>
+    <div class="slot" data-idx="1"><span class="slotnum num">3</span><span class="badge">2</span></div>
+    <div class="slot" data-idx="2"><span class="slotnum num">5</span><span class="badge">3</span></div>
+    <div class="slot" data-idx="3"><span class="slotnum num">7</span><span class="badge">4</span></div>
+    <span style="flex:1"></span>
+    <button id="autoAimBtn">🎯 자동 조준: OFF</button>
+  </div>
+</div>
+
+<!-- ================= END SCREEN ================= -->
+<div id="endScreen" class="screen">
+  <div class="result-card">
+    <h1>작전 결과 보고</h1>
+    <div class="bigscore num" id="finalScore">0</div>
+    <div class="statgrid">
+      <div><div class="val" id="statCompleted">0</div><div class="lbl">완료한 수</div></div>
+      <div><div class="val" id="statMissed">0</div><div class="lbl">놓친 수</div></div>
+      <div><div class="val" id="statAcc">0%</div><div class="lbl">명중률</div></div>
+    </div>
+    <div class="review" id="reviewList"></div>
+    <button class="start-btn" id="retryBtn">다시 도전 🔁</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="credit">Made by Future Math Lab</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- DOM refs ----------
+  const startScreen = document.getElementById('startScreen');
+  const gameScreen = document.getElementById('gameScreen');
+  const endScreen = document.getElementById('endScreen');
+  const sky = document.getElementById('sky');
+  const scoreVal = document.getElementById('scoreVal');
+  const timeVal = document.getElementById('timeVal');
+  const comboVal = document.getElementById('comboVal');
+  const livesVal = document.getElementById('livesVal');
+  const targetInfo = document.getElementById('targetInfo');
+  const logList = document.getElementById('logList');
+  const bulletInput = document.getElementById('bulletInput');
+  const fireNumBtn = document.getElementById('fireNumBtn');
+  const firePrimeBtn = document.getElementById('firePrimeBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const toastEl = document.getElementById('toast');
+  const primeToggle = document.getElementById('primeToggle');
+  const primeChart = document.getElementById('primeChart');
+  const startBtn = document.getElementById('startBtn');
+  const retryBtn = document.getElementById('retryBtn');
+  const timeGroup = document.getElementById('timeGroup');
+  const rangeGroup = document.getElementById('rangeGroup');
+  const slotBar = document.getElementById('slotBar');
+  const autoAimBtn = document.getElementById('autoAimBtn');
+
+  // ---------- config from start screen ----------
+  let duration = 90;
+  let maxNum = 100;
+
+  timeGroup.addEventListener('click', e=>{
+    const b = e.target.closest('.opt-btn'); if(!b) return;
+    [...timeGroup.children].forEach(c=>c.classList.remove('active'));
+    b.classList.add('active'); duration = parseInt(b.dataset.val,10);
+  });
+  rangeGroup.addEventListener('click', e=>{
+    const b = e.target.closest('.opt-btn'); if(!b) return;
+    [...rangeGroup.children].forEach(c=>c.classList.remove('active'));
+    b.classList.add('active'); maxNum = parseInt(b.dataset.val,10);
+  });
+
+  primeToggle.addEventListener('click', ()=>{
+    primeChart.classList.toggle('show');
+    primeToggle.textContent = primeChart.classList.contains('show') ? '소수표 닫기' : '소수표 보기 (2~97)';
+  });
+
+  // ---------- math helpers ----------
+  function isPrime(n){
+    if(n < 2) return false;
+    if(n % 2 === 0) return n === 2;
+    for(let i=3; i*i<=n; i+=2){ if(n % i === 0) return false; }
+    return true;
+  }
+  function primeFactorList(n){
+    const out = []; let x = n;
+    for(let p=2; p*p<=x; p++){
+      while(x % p === 0){ out.push(p); x /= p; }
+    }
+    if(x > 1) out.push(x);
+    return out;
+  }
+  function primeFactorString(n){ return primeFactorList(n).join(' × '); }
+
+  // ---------- sound (WebAudio, no external files) ----------
+  let soundOn = true;
+  let actx = null;
+  function ensureCtx(){ if(!actx){ try{ actx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return actx; }
+  function beep(freq, dur, type){
+    if(!soundOn) return;
+    const ctx = ensureCtx(); if(!ctx) return;
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = type || 'square'; o.frequency.value = freq;
+    g.gain.value = 0.06;
+    o.connect(g); g.connect(ctx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    o.stop(ctx.currentTime + dur);
+  }
+  function sfxHit(){ beep(700,0.08,'square'); }
+  function sfxComplete(){ beep(600,0.09,'triangle'); setTimeout(()=>beep(900,0.12,'triangle'),90); }
+  function sfxWrong(){ beep(140,0.18,'sawtooth'); }
+  function sfxMiss(){ beep(90,0.25,'sawtooth'); }
+  muteBtn.addEventListener('click', ()=>{
+    soundOn = !soundOn; muteBtn.textContent = soundOn ? '🔊' : '🔇';
+  });
+
+  // ---------- game state ----------
+  let gameState = 'start'; // start | playing | over
+  let score = 0, combo = 0, lives = 3, elapsed = 0, timeLeft = 90;
+  let fallingNumbers = [];
+  let selectedId = null;
+  let spawnTimer = 0;
+  let idCounter = 0;
+  let fieldHeight = 400;
+  let lastTs = null;
+  let missedLog = [];
+  let completedCount = 0, correctShots = 0, wrongShots = 0;
+  const MAX_CONCURRENT = 5;
+  let slots = [2, 3, 5, 7];
+  let autoAim = false;
+
+  function getMultiplier(c){
+    if(c >= 10) return 3;
+    if(c >= 6) return 2;
+    if(c >= 3) return 1.5;
+    return 1;
+  }
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(()=>toastEl.classList.remove('show'), 1400);
+  }
+
+  function updateHUD(){
+    scoreVal.textContent = score;
+    timeVal.textContent = Math.ceil(timeLeft);
+    timeVal.classList.toggle('warn', timeLeft <= 10);
+    comboVal.textContent = 'x' + getMultiplier(combo);
+    livesVal.textContent = '❤'.repeat(Math.max(lives,0)) + '🖤'.repeat(Math.max(3-lives,0));
+  }
+
+  function addLog(text, cls){
+    const li = document.createElement('li');
+    li.textContent = text;
+    if(cls) li.classList.add(cls);
+    logList.prepend(li);
+  }
+
+  function floatText(x, y, text, cls){
+    const el = document.createElement('div');
+    el.className = 'floatText ' + cls;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.textContent = text;
+    sky.appendChild(el);
+    setTimeout(()=>el.remove(), 800);
+  }
+
+  function shakeSky(){
+    sky.classList.remove('shake'); void sky.offsetWidth; sky.classList.add('shake');
+  }
+
+  // ---------- bubble rendering ----------
+  function renderBubble(fn){
+    fn.el.querySelector('.rem').textContent = fn.remaining;
+    const factStr = fn.factors.length ? fn.factors.join('×') + '×' : '';
+    fn.el.querySelector('.fac').textContent = factStr;
+    fn.el.classList.toggle('isPrimeReady', isPrime(fn.remaining));
+  }
+
+  function selectTarget(id){
+    selectedId = id;
+    [...sky.querySelectorAll('.bubble')].forEach(b=> b.classList.toggle('selected', b.dataset.id === String(id)));
+    const fn = fallingNumbers.find(f=>f.id===id);
+    if(!fn){ targetInfo.innerHTML = '<h3>조준 중인 목표</h3><div class="placeholder">숫자를 클릭해서 조준하세요</div>'; return; }
+    const shown = fn.factors.length ? fn.factors.join(' × ') + ' × ' + fn.remaining + (isPrime(fn.remaining)?'':' ...') : fn.remaining;
+    targetInfo.innerHTML = '<h3>조준 중인 목표</h3><div class="expr num">' + fn.original + ' = ' + shown + '</div>';
+  }
+
+  function clearSelectionIfMatches(id){
+    if(selectedId === id){
+      selectedId = null;
+      targetInfo.innerHTML = '<h3>조준 중인 목표</h3><div class="placeholder">숫자를 클릭해서 조준하세요</div>';
+    }
+  }
+
+  // ---------- spawn ----------
+  function computeSpawnInterval(){
+    const t = Math.min(elapsed/duration, 1);
+    return 2.2 - t*1.1; // 2.2s -> 1.1s
+  }
+  function computeSpeed(){
+    const t = Math.min(elapsed/duration, 1);
+    return 32 * (1 + t*0.7); // px/sec
+  }
+
+  function spawnNumber(){
+    const n = 2 + Math.floor(Math.random() * (maxNum - 1));
+    const id = ++idCounter;
+    const el = document.createElement('div');
+    el.className = 'bubble';
+    el.dataset.id = id;
+    el.innerHTML = '<div class="rem num"></div><div class="fac num"></div>';
+    const fieldWidth = sky.clientWidth;
+    const bubbleSize = 66;
+    const margin = 10;
+    const x = margin + Math.random() * Math.max(fieldWidth - bubbleSize - margin*2, 10);
+    el.style.left = x + 'px';
+    el.style.top = '-70px';
+    sky.appendChild(el);
+
+    const fn = { id, original:n, remaining:n, factors:[], el, x, y:-70, speed: computeSpeed() };
+    renderBubble(fn);
+    el.addEventListener('click', ()=> selectTarget(id));
+    fallingNumbers.push(fn);
+  }
+
+  // ---------- firing ----------
+  function getSelectedFn(){
+    if(selectedId === null) return null;
+    return fallingNumbers.find(f=>f.id===selectedId) || null;
+  }
+
+  function applyGain(fn, base, tag){
+    const mult = getMultiplier(combo);
+    const gained = Math.round(base * mult);
+    score = Math.max(0, score + gained);
+    combo++;
+    correctShots++;
+    floatText(fn.x+15, fn.y, '+' + gained, 'good');
+    sfxHit();
+    updateHUD();
+  }
+
+  function applyPenalty(fn, amount, msg){
+    score = Math.max(0, score - amount);
+    combo = 0;
+    wrongShots++;
+    if(fn) floatText(fn.x+15, fn.y, '-' + amount, 'bad');
+    shakeSky();
+    sfxWrong();
+    showToast(msg);
+    updateHUD();
+  }
+
+  function removeBubble(fn, animClass){
+    fn.el.classList.add(animClass);
+    setTimeout(()=> fn.el.remove(), 500);
+    fallingNumbers = fallingNumbers.filter(f=>f.id!==fn.id);
+    clearSelectionIfMatches(fn.id);
+  }
+
+  function completeNumber(fn){
+    completedCount++;
+    addLog(fn.original + ' = ' + fn.factors.join(' × ') + '  완료!', 'win');
+    floatText(fn.x+15, fn.y-18, '완료!', 'good');
+    sfxComplete();
+    removeBubble(fn, 'burst');
+  }
+
+  function fireNumberValue(val, sourceEl){
+    const fn = getSelectedFn();
+    if(!fn){ showToast('먼저 숫자를 클릭해서 조준하세요!'); return; }
+    if(isNaN(val) || val === null){ showToast('발사할 소수를 입력하세요'); return; }
+    if(val < 2){ applyPenalty(fn, 3, '2 이상의 수를 입력하세요'); return; }
+    if(!isPrime(val)){ applyPenalty(fn, 5, '❌ ' + val + '은(는) 소수가 아니에요!'); return; }
+    if(val >= fn.remaining){ applyPenalty(fn, 5, '❌ 너무 큰 수예요! (소수 총알을 써야 할 수도 있어요)'); return; }
+    if(fn.remaining % val !== 0){ applyPenalty(fn, 5, '❌ ' + fn.remaining + '은(는) ' + val + '로 나누어떨어지지 않아요'); return; }
+
+    fn.factors.push(val);
+    fn.remaining = fn.remaining / val;
+    renderBubble(fn);
+    applyGain(fn, 10, 'num');
+    selectTarget(fn.id);
+    if(sourceEl){ sourceEl.classList.remove('flash'); void sourceEl.offsetWidth; sourceEl.classList.add('flash'); }
+  }
+
+  function fireNumberBullet(){
+    const raw = bulletInput.value.trim();
+    const val = parseInt(raw, 10);
+    if(!raw){ showToast('발사할 소수를 입력하세요'); return; }
+    fireNumberValue(val);
+    bulletInput.value = '';
+  }
+
+  function firePrimeBullet(){
+    const fn = getSelectedFn();
+    if(!fn){ showToast('먼저 숫자를 클릭해서 조준하세요!'); return; }
+    if(!isPrime(fn.remaining)){
+      applyPenalty(fn, 5, '❌ ' + fn.remaining + '은(는) 아직 합성수예요! 더 쪼개세요');
+      return;
+    }
+    fn.factors.push(fn.remaining);
+    fn.remaining = 1;
+    applyGain(fn, 20, 'prime');
+    completeNumber(fn);
+  }
+
+  fireNumBtn.addEventListener('click', fireNumberBullet);
+  firePrimeBtn.addEventListener('click', firePrimeBullet);
+  bulletInput.addEventListener('keydown', e=>{ if(e.key==='Enter') fireNumberBullet(); });
+
+  // ---------- quick-fire slots ----------
+  function renderSlots(){
+    slots.forEach((v, i)=>{
+      const el = slotBar.querySelector('.slot[data-idx="'+i+'"] .slotnum');
+      if(el) el.textContent = (v === null ? '-' : v);
+    });
+  }
+  renderSlots();
+
+  function fireSlot(idx){
+    if(idx < 0 || idx >= slots.length) return;
+    const val = slots[idx];
+    if(val === null || val === undefined) { showToast('빈 슬롯이에요. 더블클릭해서 소수를 저장하세요'); return; }
+    const slotEl = slotBar.querySelector('.slot[data-idx="'+idx+'"]');
+    fireNumberValue(val, slotEl);
+  }
+
+  function editSlot(idx){
+    const cur = slots[idx] === null ? '' : slots[idx];
+    const input = window.prompt('슬롯 ' + (idx+1) + '에 저장할 소수를 입력하세요 (2~97)', cur);
+    if(input === null) return; // 취소
+    const val = parseInt(input.trim(), 10);
+    if(isNaN(val) || val < 2 || val > 97){ showToast('2~97 사이의 수를 입력하세요'); return; }
+    slots[idx] = val;
+    renderSlots();
+  }
+
+  slotBar.addEventListener('click', e=>{
+    const slotEl = e.target.closest('.slot');
+    if(!slotEl) return;
+    fireSlot(parseInt(slotEl.dataset.idx, 10));
+  });
+  slotBar.addEventListener('dblclick', e=>{
+    const slotEl = e.target.closest('.slot');
+    if(!slotEl) return;
+    editSlot(parseInt(slotEl.dataset.idx, 10));
+  });
+
+  document.addEventListener('keydown', e=>{
+    if(gameState !== 'playing') return;
+    if(document.activeElement === bulletInput) return; // 입력 중엔 숫자 타이핑을 방해하지 않음
+    if(e.key >= '1' && e.key <= '4'){
+      e.preventDefault();
+      fireSlot(parseInt(e.key, 10) - 1);
+    }
+  });
+
+  // ---------- auto-aim ----------
+  autoAimBtn.addEventListener('click', ()=>{
+    autoAim = !autoAim;
+    autoAimBtn.textContent = autoAim ? '🎯 자동 조준: ON' : '🎯 자동 조준: OFF';
+    autoAimBtn.classList.toggle('on', autoAim);
+    if(autoAim) tryAutoAim();
+  });
+
+  function tryAutoAim(){
+    if(!autoAim) return;
+    if(selectedId !== null && fallingNumbers.some(f=>f.id===selectedId)) return;
+    if(fallingNumbers.length === 0) return;
+    let best = fallingNumbers[0];
+    fallingNumbers.forEach(f=>{ if(f.y > best.y) best = f; });
+    selectTarget(best.id);
+  }
+
+  // ---------- miss handling ----------
+  function handleMiss(fn){
+    lives--;
+    combo = 0;
+    missedLog.push({ original: fn.original, got: fn.factors.length ? fn.factors.join(' × ') : '(시도 없음)', answer: primeFactorString(fn.original) });
+    addLog(fn.original + ' 을(를) 놓쳤어요...', 'lose');
+    shakeSky();
+    sfxMiss();
+    removeBubble(fn, 'missAnim');
+    updateHUD();
+    if(lives <= 0) endGame();
+  }
+
+  // ---------- main loop ----------
+  function loop(ts){
+    if(gameState !== 'playing') return;
+    if(lastTs === null) lastTs = ts;
+    const dt = Math.min((ts - lastTs)/1000, 0.1);
+    lastTs = ts;
+
+    elapsed += dt;
+    timeLeft = duration - elapsed;
+    if(timeLeft <= 0){ timeLeft = 0; updateHUD(); endGame(); return; }
+
+    spawnTimer += dt;
+    if(spawnTimer >= computeSpawnInterval() && fallingNumbers.length < MAX_CONCURRENT){
+      spawnTimer = 0;
+      spawnNumber();
+    }
+
+    fieldHeight = sky.clientHeight;
+    // iterate over a copy since handleMiss mutates the array
+    [...fallingNumbers].forEach(fn=>{
+      fn.y += fn.speed * dt;
+      fn.el.style.top = fn.y + 'px';
+      if(fn.y > fieldHeight - 20){
+        handleMiss(fn);
+      }
+    });
+
+    tryAutoAim();
+    updateHUD();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------- game flow ----------
+  function startGame(){
+    score = 0; combo = 0; lives = 3; elapsed = 0; timeLeft = duration;
+    fallingNumbers.forEach(fn=>fn.el.remove());
+    fallingNumbers = []; selectedId = null; spawnTimer = 0; lastTs = null;
+    missedLog = []; completedCount = 0; correctShots = 0; wrongShots = 0;
+    logList.innerHTML = '';
+    bulletInput.value = '';
+    targetInfo.innerHTML = '<h3>조준 중인 목표</h3><div class="placeholder">숫자를 클릭해서 조준하세요</div>';
+    timeVal.textContent = duration;
+    updateHUD();
+
+    startScreen.classList.remove('active');
+    endScreen.classList.remove('active');
+    gameScreen.classList.add('active');
+
+    fieldHeight = sky.clientHeight;
+    gameState = 'playing';
+    requestAnimationFrame(loop);
+  }
+
+  function endGame(){
+    gameState = 'over';
+    gameScreen.classList.remove('active');
+    endScreen.classList.add('active');
+
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('statCompleted').textContent = completedCount;
+    document.getElementById('statMissed').textContent = missedLog.length;
+    const totalShots = correctShots + wrongShots;
+    const acc = totalShots ? Math.round((correctShots/totalShots)*100) : 0;
+    document.getElementById('statAcc').textContent = acc + '%';
+
+    const reviewEl = document.getElementById('reviewList');
+    if(missedLog.length === 0){
+      reviewEl.innerHTML = '<div class="item">놓친 숫자가 없어요! 완벽한 사수네요 🎯</div>';
+    } else {
+      reviewEl.innerHTML = missedLog.map(m=>
+        '<div class="item">' + m.original + ' &nbsp;→&nbsp; 정답: <b>' + m.answer + '</b> (진행: ' + m.got + ')</div>'
+      ).join('');
+    }
+  }
+
+  startBtn.addEventListener('click', startGame);
+  retryBtn.addEventListener('click', ()=>{
+    endScreen.classList.remove('active');
+    startScreen.classList.add('active');
+  });
+
+})();
+</script>
+</body>
+</html>
