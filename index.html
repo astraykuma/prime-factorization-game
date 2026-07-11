@@ -216,6 +216,20 @@
   @media (max-width:820px){
     .main-area{flex-direction:column;}
     .sidebar{width:100%;}
+    #sky{height:38vh; min-height:260px;}
+    .mobile-controls{
+      position:sticky; bottom:0; left:0; right:0; z-index:30;
+      background:var(--space-navy);
+      padding-top:6px;
+      box-shadow:0 -8px 16px rgba(0,0,0,0.45);
+    }
+    .control-bar{padding:8px 12px; gap:6px;}
+    .cb-label{display:none;}
+    #bulletInput{width:64px; padding:8px;}
+    .fireBtn{padding:9px 12px; font-size:0.8rem;}
+    .slot{width:42px; height:42px; font-size:1rem;}
+    #autoAimBtn{padding:9px 10px; font-size:0.78rem;}
+    #muteBtn{margin-left:0;}
   }
 </style>
 </head>
@@ -295,22 +309,24 @@
     </div>
   </div>
 
-  <div class="control-bar">
-    <span class="cb-label">숫자 총알</span>
-    <input type="number" id="bulletInput" placeholder="소수" min="2">
-    <button class="fireBtn" id="fireNumBtn">🔵 발사</button>
-    <button class="fireBtn" id="firePrimeBtn">🟡 소수 총알 발사</button>
-    <button id="muteBtn">🔊</button>
-  </div>
+  <div class="mobile-controls">
+    <div class="control-bar">
+      <span class="cb-label">숫자 총알</span>
+      <input type="number" id="bulletInput" placeholder="소수" min="2">
+      <button class="fireBtn" id="fireNumBtn">🔵 발사</button>
+      <button class="fireBtn" id="firePrimeBtn">🟡 소수 총알 발사</button>
+      <button id="muteBtn">🔊</button>
+    </div>
 
-  <div class="control-bar" id="slotBar">
-    <span class="cb-label">여분 총알 (더블클릭으로 저장, 숫자키 1~4로 발사)</span>
-    <div class="slot" data-idx="0"><span class="slotnum num">2</span><span class="badge">1</span></div>
-    <div class="slot" data-idx="1"><span class="slotnum num">3</span><span class="badge">2</span></div>
-    <div class="slot" data-idx="2"><span class="slotnum num">5</span><span class="badge">3</span></div>
-    <div class="slot" data-idx="3"><span class="slotnum num">7</span><span class="badge">4</span></div>
-    <span style="flex:1"></span>
-    <button id="autoAimBtn">🎯 자동 조준: OFF</button>
+    <div class="control-bar" id="slotBar">
+      <span class="cb-label">여분 총알 (더블클릭으로 저장, 숫자키 1~4로 발사)</span>
+      <div class="slot" data-idx="0"><span class="slotnum num">2</span><span class="badge">1</span></div>
+      <div class="slot" data-idx="1"><span class="slotnum num">3</span><span class="badge">2</span></div>
+      <div class="slot" data-idx="2"><span class="slotnum num">5</span><span class="badge">3</span></div>
+      <div class="slot" data-idx="3"><span class="slotnum num">7</span><span class="badge">4</span></div>
+      <span style="flex:1"></span>
+      <button id="autoAimBtn">🎯 자동 조준: OFF</button>
+    </div>
   </div>
 </div>
 
